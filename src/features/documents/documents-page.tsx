@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Trash2, Upload } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -31,6 +31,7 @@ export function DocumentsPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [progress, setProgress] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const documents = useQuery({
     queryKey: ["documents"],
     queryFn: listDocuments,
@@ -44,9 +45,12 @@ export function DocumentsPage() {
     mutationFn: (values: DocumentFormValues) =>
       uploadDocument(values, setProgress),
     onSuccess: async () => {
-      toast.success("Document uploaded");
+      toast.success("Document uploaded successfully");
       setProgress(0);
       form.reset();
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
       await queryClient.invalidateQueries({ queryKey: ["documents"] });
     },
     onError: () => toast.error("Unable to upload document"),
@@ -55,7 +59,7 @@ export function DocumentsPage() {
   const deleteMutation = useMutation({
     mutationFn: deleteDocument,
     onSuccess: async () => {
-      toast.success("Document deleted");
+      toast.success("Document deleted successfully");
       await queryClient.invalidateQueries({ queryKey: ["documents"] });
     },
     onError: () => toast.error("Unable to delete document"),
@@ -102,6 +106,7 @@ export function DocumentsPage() {
               <Input
                 id="document-file"
                 type="file"
+                ref={fileInputRef}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file)
@@ -158,7 +163,11 @@ export function DocumentsPage() {
                 <Button
                   variant="destructive"
                   size="icon"
-                  onClick={() => deleteMutation.mutate(item.id)}
+                  onClick={() => {
+                    if (window.confirm("Are you sure you want to delete this document?")) {
+                      deleteMutation.mutate(item.id);
+                    }
+                  }}
                   aria-label="Delete document"
                 >
                   <Trash2 />

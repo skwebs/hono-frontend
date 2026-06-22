@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2, Upload } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -31,6 +31,7 @@ export function MediaPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [progress, setProgress] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const media = useQuery({ queryKey: ["media"], queryFn: listMedia });
 
   const form = useForm<MediaFormValues>({
@@ -41,9 +42,12 @@ export function MediaPage() {
   const uploadMutation = useMutation({
     mutationFn: (values: MediaFormValues) => uploadMedia(values, setProgress),
     onSuccess: async () => {
-      toast.success("Media uploaded");
+      toast.success("Media uploaded successfully");
       setProgress(0);
       form.reset({ type: "image" });
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
       await queryClient.invalidateQueries({ queryKey: ["media"] });
     },
     onError: () => toast.error("Unable to upload media"),
@@ -52,7 +56,7 @@ export function MediaPage() {
   const deleteMutation = useMutation({
     mutationFn: deleteMedia,
     onSuccess: async () => {
-      toast.success("Media deleted");
+      toast.success("Media deleted successfully");
       await queryClient.invalidateQueries({ queryKey: ["media"] });
     },
     onError: () => toast.error("Unable to delete media"),
@@ -103,6 +107,7 @@ export function MediaPage() {
               <Input
                 id="media-file"
                 type="file"
+                ref={fileInputRef}
                 accept="image/*,video/*"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
@@ -161,7 +166,11 @@ export function MediaPage() {
                 <Button
                   variant="destructive"
                   size="sm"
-                  onClick={() => deleteMutation.mutate(item.id)}
+                  onClick={() => {
+                    if (window.confirm("Are you sure you want to delete this media item?")) {
+                      deleteMutation.mutate(item.id);
+                    }
+                  }}
                 >
                   <Trash2 />
                   Delete

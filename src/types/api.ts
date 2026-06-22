@@ -21,7 +21,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description API status */
+                /** @description API status information */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -30,7 +30,7 @@ export interface paths {
                         "application/json": {
                             /** @example ok */
                             status: string;
-                            /** Format: date-time */
+                            /** @example 2026-06-22T00:00:00.000Z */
                             timestamp: string;
                         };
                     };
@@ -54,7 +54,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register a user */
+        /** Register a new user (Legacy) */
         post: {
             parameters: {
                 query?: never;
@@ -62,31 +62,24 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
+            requestBody?: {
                 content: {
                     "application/json": {
-                        /** @example Ada Lovelace */
                         name: string;
-                        /**
-                         * Format: email
-                         * @example ada@example.com
-                         */
+                        /** Format: email */
                         email: string;
-                        /** @example password123 */
                         password: string;
                     };
                 };
             };
             responses: {
-                /** @description User and tokens */
+                /** @description Successfully registered */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AuthTokens"] & {
-                            user: components["schemas"]["User"];
-                        };
+                        "application/json": components["schemas"]["RegisterResponse"];
                     };
                 };
                 /** @description Email already registered */
@@ -94,7 +87,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["AuthError"];
+                    };
                 };
             };
         };
@@ -113,7 +108,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Log in */
+        /** Log in user (Legacy) */
         post: {
             parameters: {
                 query?: never;
@@ -121,33 +116,33 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
+            requestBody?: {
                 content: {
                     "application/json": {
-                        /**
-                         * Format: email
-                         * @example ada@example.com
-                         */
+                        /** Format: email */
                         email: string;
-                        /** @example password123 */
                         password: string;
                     };
                 };
             };
             responses: {
-                /** @description User and tokens */
+                /** @description Successfully logged in */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["RegisterResponse"];
+                    };
                 };
-                /** @description Invalid credentials */
+                /** @description Invalid email or password */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["AuthError"];
+                    };
                 };
             };
         };
@@ -166,7 +161,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rotate refresh token */
+        /** Refresh JWT access token (Legacy) */
         post: {
             parameters: {
                 query?: never;
@@ -174,7 +169,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
+            requestBody?: {
                 content: {
                     "application/json": {
                         refreshToken: string;
@@ -182,7 +177,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description New token pair */
+                /** @description Successfully refreshed tokens */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -196,7 +191,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["AuthError"];
+                    };
                 };
             };
         };
@@ -215,7 +212,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Log out */
+        /** Log out user (Legacy) */
         post: {
             parameters: {
                 query?: never;
@@ -223,7 +220,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
+            requestBody?: {
                 content: {
                     "application/json": {
                         refreshToken: string;
@@ -231,19 +228,25 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Logged out */
+                /** @description Successfully logged out */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
                 };
-                /** @description Missing or invalid access token */
+                /** @description Missing or invalid authorization token */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["AuthError"];
+                    };
                 };
             };
         };
@@ -260,7 +263,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List notes */
+        /** List all notes */
         get: {
             parameters: {
                 query?: never;
@@ -270,7 +273,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description User notes */
+                /** @description List of notes */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -279,10 +282,19 @@ export interface paths {
                         "application/json": components["schemas"]["Note"][];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NoteError"];
+                    };
+                };
             };
         };
         put?: never;
-        /** Create note */
+        /** Create a note */
         post: {
             parameters: {
                 query?: never;
@@ -290,14 +302,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
+            requestBody?: {
                 content: {
-                    "application/json": {
-                        /** @example First note */
-                        title: string;
-                        /** @example Note body */
-                        content?: string;
-                    };
+                    "application/json": components["schemas"]["NoteBody"];
                 };
             };
             responses: {
@@ -306,7 +313,18 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["Note"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NoteError"];
+                    };
                 };
             };
         };
@@ -323,7 +341,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get note */
+        /** Get a note by ID */
         get: {
             parameters: {
                 query?: never;
@@ -335,23 +353,36 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Note */
+                /** @description Successfully retrieved note */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["Note"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NoteError"];
+                    };
                 };
                 /** @description Note not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["NoteError"];
+                    };
                 };
             };
         };
-        /** Update note */
+        /** Update a note by ID */
         put: {
             parameters: {
                 query?: never;
@@ -361,33 +392,43 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody: {
+            requestBody?: {
                 content: {
-                    "application/json": {
-                        title: string;
-                        content?: string;
-                    };
+                    "application/json": components["schemas"]["NoteBody"];
                 };
             };
             responses: {
-                /** @description Updated note */
+                /** @description Successfully updated note */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["Note"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NoteError"];
+                    };
                 };
                 /** @description Note not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["NoteError"];
+                    };
                 };
             };
         };
         post?: never;
-        /** Delete note */
+        /** Delete a note by ID */
         delete: {
             parameters: {
                 query?: never;
@@ -399,19 +440,34 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Deleted note */
+                /** @description Successfully deleted note */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NoteError"];
+                    };
                 };
                 /** @description Note not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["NoteError"];
+                    };
                 };
             };
         };
@@ -427,7 +483,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List media */
+        /** List all media */
         get: {
             parameters: {
                 query?: never;
@@ -437,13 +493,22 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description User media */
+                /** @description List of media files */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": components["schemas"]["Media"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MediaError"];
                     };
                 };
             };
@@ -473,23 +538,44 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
+            requestBody?: {
                 content: {
-                    "multipart/form-data": {
-                        /** @enum {string} */
-                        type: "image" | "video";
-                        /** Format: binary */
-                        file: string;
-                    };
+                    "multipart/form-data": components["schemas"]["MediaUploadBody"];
                 };
             };
             responses: {
-                /** @description Uploaded media */
+                /** @description Successfully uploaded media */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            url: string;
+                            type: string;
+                            originalName?: string | null;
+                        };
+                    };
+                };
+                /** @description Invalid file or type parameter */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MediaError"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MediaError"];
+                    };
                 };
             };
         };
@@ -509,7 +595,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete media */
+        /** Delete media by ID */
         delete: {
             parameters: {
                 query?: never;
@@ -521,19 +607,34 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Deleted media */
+                /** @description Successfully deleted media */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MediaError"];
+                    };
                 };
                 /** @description Media not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["MediaError"];
+                    };
                 };
             };
         };
@@ -549,7 +650,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List documents */
+        /** List all documents */
         get: {
             parameters: {
                 query?: never;
@@ -559,13 +660,22 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description User documents */
+                /** @description List of documents */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": components["schemas"]["Document"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentError"];
                     };
                 };
             };
@@ -595,21 +705,44 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
+            requestBody?: {
                 content: {
-                    "multipart/form-data": {
-                        /** Format: binary */
-                        file: string;
-                    };
+                    "multipart/form-data": components["schemas"]["DocumentUploadBody"];
                 };
             };
             responses: {
-                /** @description Uploaded document */
+                /** @description Successfully uploaded document */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            fileName: string;
+                            fileKey: string;
+                            size?: number | null;
+                        };
+                    };
+                };
+                /** @description Invalid file parameter */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentError"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentError"];
+                    };
                 };
             };
         };
@@ -638,19 +771,35 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Presigned URL */
+                /** @description Presigned download URL */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            url: string;
+                            expiresIn: number;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentError"];
+                    };
                 };
                 /** @description Document not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["DocumentError"];
+                    };
                 };
             };
         };
@@ -672,7 +821,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete document */
+        /** Delete document by ID */
         delete: {
             parameters: {
                 query?: never;
@@ -684,19 +833,244 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Deleted document */
+                /** @description Successfully deleted document */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentError"];
+                    };
                 };
                 /** @description Document not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["DocumentError"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get current user profile */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successfully fetched user profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserProfile"];
+                    };
+                };
+                /** @description Unauthorized access */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description User not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update current user profile */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ProfileUpdate"];
+                };
+            };
+            responses: {
+                /** @description Successfully updated user profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserProfile"];
+                    };
+                };
+                /** @description Invalid fields provided */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Unauthorized access */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description User not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/users/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload or replace avatar image */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": components["schemas"]["AvatarUpload"];
+                };
+            };
+            responses: {
+                /** @description Successfully uploaded avatar image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserProfile"];
+                    };
+                };
+                /** @description Invalid file or file size exceeds limit */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Unauthorized access */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description User not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        /** Remove avatar image */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successfully removed avatar image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserProfile"];
+                    };
+                };
+                /** @description Unauthorized access */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description User not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
                 };
             };
         };
@@ -709,8 +1083,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        Error: {
-            message: string;
+        RegisterResponse: {
+            user: components["schemas"]["User"];
+            accessToken: string;
+            refreshToken: string;
         };
         User: {
             /** Format: uuid */
@@ -718,6 +1094,9 @@ export interface components {
             name: string;
             /** Format: email */
             email: string;
+        };
+        AuthError: {
+            message: string;
         };
         AuthTokens: {
             accessToken: string;
@@ -730,24 +1109,35 @@ export interface components {
             userId: string;
             title: string;
             content?: string | null;
-            /** Format: date-time */
             createdAt: string;
-            /** Format: date-time */
             updatedAt: string;
+        };
+        NoteError: {
+            message: string;
+        };
+        NoteBody: {
+            title: string;
+            content?: string;
         };
         Media: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             userId: string;
-            /** @enum {string} */
-            type: "image" | "video";
-            /** Format: uri */
+            type: string;
             url: string;
             publicId?: string | null;
             originalName?: string | null;
-            /** Format: date-time */
             createdAt: string;
+        };
+        MediaError: {
+            message: string;
+        };
+        MediaUploadBody: {
+            /** @enum {string} */
+            type: "image" | "video";
+            /** Format: binary */
+            file: string;
         };
         Document: {
             /** Format: uuid */
@@ -759,8 +1149,59 @@ export interface components {
             fileKey: string;
             fileUrl?: string | null;
             size?: number | null;
-            /** Format: date-time */
             createdAt: string;
+        };
+        DocumentError: {
+            message: string;
+        };
+        DocumentUploadBody: {
+            /** Format: binary */
+            file: string;
+        };
+        UserProfile: {
+            /**
+             * Format: uuid
+             * @example 123e4567-e89b-12d3-a456-426614174000
+             */
+            id: string;
+            /** @example Ada Lovelace */
+            name: string;
+            /**
+             * Format: email
+             * @example ada@example.com
+             */
+            email: string;
+            /** @example false */
+            emailVerified: boolean;
+            /** @example https://res.cloudinary.com/... */
+            avatarUrl: string | null;
+            /** @example +1234567890 */
+            phone: string | null;
+            /** @example Software Engineer */
+            bio: string | null;
+            /** @example 2026-06-22T00:00:00.000Z */
+            createdAt: string;
+            /** @example 2026-06-22T00:00:00.000Z */
+            updatedAt: string;
+        };
+        Error: {
+            /** @example Error message details */
+            message: string;
+        };
+        ProfileUpdate: {
+            /** @example Ada Lovelace */
+            name?: string;
+            /** @example +1234567890 */
+            phone?: string | null;
+            /** @example I love coding. */
+            bio?: string | null;
+        };
+        AvatarUpload: {
+            /**
+             * Format: binary
+             * @description Avatar image file (JPEG, PNG, WebP, max 5MB)
+             */
+            file: string;
         };
     };
     responses: never;

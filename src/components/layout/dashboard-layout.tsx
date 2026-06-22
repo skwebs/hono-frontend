@@ -16,7 +16,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { logout } from "@/services/auth-service";
+import { logout, betterAuthLogout } from "@/services/auth-service";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -34,12 +34,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { sidebarOpen, setSidebarOpen } = useUiStore();
-  const { user, refreshToken, clearSession } = useAuthStore();
+  const { user, refreshToken, authType, clearSession } = useAuthStore();
   const active = navItems.find((item) => item.href === pathname);
 
   async function handleLogout() {
     try {
-      if (refreshToken) await logout({ refreshToken });
+      if (authType === "better-auth") {
+        await betterAuthLogout();
+      } else if (refreshToken) {
+        await logout({ refreshToken });
+      }
     } catch {
       toast.error("Server logout failed; local session cleared");
     } finally {

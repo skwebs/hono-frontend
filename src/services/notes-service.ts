@@ -4,7 +4,7 @@ import type { components, paths } from "@/types/api";
 
 export type Note = components["schemas"]["Note"];
 export type NoteInput =
-  paths["/api/notes"]["post"]["requestBody"]["content"]["application/json"];
+  NonNullable<NonNullable<paths["/api/notes"]["post"]["requestBody"]>["content"]>["application/json"];
 
 export const noteFormSchema = z.object({
   title: z.string().min(1),

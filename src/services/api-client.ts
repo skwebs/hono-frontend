@@ -26,7 +26,11 @@ async function parseJson<T>(response: Response): Promise<T> {
 }
 
 export async function refreshAccessToken() {
-  const refreshToken = useAuthStore.getState().refreshToken;
+  const state = useAuthStore.getState();
+  if (state.authType === "better-auth") {
+    return null;
+  }
+  const refreshToken = state.refreshToken;
   if (!refreshToken) return null;
 
   if (!refreshPromise) {
@@ -58,14 +62,32 @@ export async function refreshAccessToken() {
 
 async function authFetch(input: RequestInfo | URL, init?: RequestInit) {
   const state = useAuthStore.getState();
-  const headers = new Headers(init?.headers);
-  const requestUrl = typeof input === "string" ? input : input.toString();
+  
+  const requestUrl = typeof input === "string" 
+    ? input 
+    : input instanceof Request 
+      ? input.url 
+      : input.toString();
+
+  let headers: Headers;
+  if (input instanceof Request) {
+    headers = new Headers(input.headers);
+  } else {
+    headers = new Headers(init?.headers);
+  }
 
   if (state.accessToken && !headers.has("Authorization")) {
     headers.set("Authorization", `Bearer ${state.accessToken}`);
   }
 
-  const firstResponse = await fetch(input, { ...init, headers });
+  let req: Request;
+  if (input instanceof Request) {
+    req = new Request(input, { headers });
+  } else {
+    req = new Request(input, { ...init, headers });
+  }
+
+  const firstResponse = await fetch(req);
   if (
     firstResponse.status !== 401 ||
     isAuthRefreshUrl(requestUrl) ||
@@ -77,9 +99,12 @@ async function authFetch(input: RequestInfo | URL, init?: RequestInit) {
   const tokens = await refreshAccessToken();
   if (!tokens) return firstResponse;
 
-  const retryHeaders = new Headers(init?.headers);
-  retryHeaders.set("Authorization", `Bearer ${tokens.accessToken}`);
-  return fetch(input, { ...init, headers: retryHeaders });
+  headers.set("Authorization", `Bearer ${tokens.accessToken}`);
+  if (input instanceof Request) {
+    return fetch(new Request(input, { headers }));
+  } else {
+    return fetch(new Request(input, { ...init, headers }));
+  }
 }
 
 export const apiClient = createClient<paths>({
