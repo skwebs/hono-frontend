@@ -74,13 +74,7 @@ export default function ProfilePage() {
     onSuccess: (updatedProfile) => {
       toast.success("Profile updated successfully");
       queryClient.setQueryData(["profile"], updatedProfile);
-      // Sync the user state in local auth store if needed
-      useAuthStore.setState((state) => ({
-        user: {
-          ...state.user!,
-          name: updatedProfile.name,
-        },
-      }));
+      useAuthStore.setState({ user: updatedProfile });
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to update profile");
@@ -93,6 +87,7 @@ export default function ProfilePage() {
     onSuccess: (updatedProfile) => {
       toast.success("Avatar removed successfully");
       queryClient.setQueryData(["profile"], updatedProfile);
+      useAuthStore.setState({ user: updatedProfile });
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to remove avatar");
@@ -137,6 +132,7 @@ export default function ProfilePage() {
       });
       toast.success("Avatar uploaded successfully");
       queryClient.setQueryData(["profile"], updatedProfile);
+      useAuthStore.setState({ user: updatedProfile });
     } catch (err: any) {
       toast.error(err.message || "Failed to upload avatar");
     } finally {
